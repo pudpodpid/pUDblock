@@ -1,4 +1,4 @@
-// Compare anonymous backup resolution in Firefox's extension background and
+// Compare anonymous backup resolution through Firefox's page helper and
 // Chrome's Twitch page. Fresh profiles only. Signed URLs/tokens stay in memory;
 // reports contain formats, HTTP outcomes and timing, never response bodies.
 import fs from "node:fs/promises";
@@ -12,11 +12,13 @@ const channel = process.argv[2] || "caedrel";
 if (!/^[a-z0-9_]{1,40}$/i.test(channel)) throw new Error("Provide a Twitch channel login");
 const output = await fs.mkdtemp(path.join(root, ".test-artifacts", "backup-comparison-"));
 const P = globalThis.StreamFilterCore;
+const probeProfile = process.argv[3] || null;
+if (probeProfile && !P.backupProfiles.some(profile => profile.id === probeProfile)) throw new Error('Provide a bundled backup profile ID');
 const format = variant => ({ resolution: variant.resolution, frameRate: variant.frameRate, codecs: variant.codecs, audio: variant.audio });
 
 // This function is bundled into the temporary Firefox copy and executed in
 // Chrome's MAIN world. It performs the same four-second search as the extension.
-async function probeBackups({ target, primary, apiVersion }) {
+async function probeBackups({ target, primary, apiVersion, profile }) {
   const P = globalThis.StreamFilterCore;
   const nativeFetch = globalThis.__pudProbeFetch || globalThis.fetch.bind(globalThis);
   const calls = [];
@@ -29,7 +31,11 @@ async function probeBackups({ target, primary, apiVersion }) {
     const parsed = new URL(url);
     const kind = parsed.hostname === "gql.twitch.tv" ? "token" : parsed.hostname === "usher.ttvnw.net" ? "master" : "media";
     const call = { kind, credentials: init.credentials };
-    if (kind === "token") call.playerType = JSON.parse(init.body).variables.playerType;
+    if (kind === "token") {
+      const variables = JSON.parse(init.body).variables;
+      call.playerType = variables.playerType;
+      call.platform = variables.platform;
+    }
     calls.push(call);
     const started = Date.now();
     try {
@@ -61,6 +67,7 @@ async function probeBackups({ target, primary, apiVersion }) {
     }
   };
   const resolver = new P.BackupResolver(trackedFetch);
+  if (profile) resolver.preferred.set(JSON.stringify([globalThis.__pudProbeChannel, apiVersion, target.resolution, target.frameRate, target.codecs, target.audio]), profile);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4000);
   const started = Date.now();
@@ -70,7 +77,7 @@ async function probeBackups({ target, primary, apiVersion }) {
     const timeline = new P.Timeline();
     timeline.normalize("probe", primary);
     const usable = result && timeline.normalize("probe", result.content, { candidate: true });
-    return { target, primaryAnchor: anchor(primary), apiVersion, found: Boolean(result), usable: Boolean(usable && P.segmentCount(usable)), playerType: result?.playerType || null, timedOut: controller.signal.aborted, diagnostic, ms: Date.now() - started, calls };
+    return { target, primaryContainsAds: P.containsAds(primary), requestedProfile: profile || null, primaryAnchor: anchor(primary), apiVersion, found: Boolean(result), usable: Boolean(usable && P.segmentCount(usable)), playerType: result?.playerType || null, timedOut: controller.signal.aborted, diagnostic, ms: Date.now() - started, calls };
   } finally { clearTimeout(timeout); controller.abort(); }
 }
 
@@ -107,7 +114,7 @@ async function firefoxProbe() {
     const variants = globalThis.__pudMaster.variants;
     const cleanFormat = ({resolution,frameRate,codecs,audio}) => ({resolution,frameRate,codecs,audio});
     const source = cleanFormat(variants[0]);
-    const result = await probeBackups({target:source,primary:raw,apiVersion:globalThis.__pudMaster.apiVersion});
+    const result = await probeBackups({target:source,primary:raw,apiVersion:globalThis.__pudMaster.apiVersion,profile:${JSON.stringify(probeProfile)}});
     await fetch(${JSON.stringify(endpoint)},{method:'POST',body:JSON.stringify({browser:'firefox',transport:'twitch-page-via-extension-frame',primaryFormats:variants.map(cleanFormat),activeFormat:cleanFormat(variant),probe:result})});
   } catch(error) { await fetch(${JSON.stringify(endpoint)},{method:'POST',body:JSON.stringify({browser:'firefox',error:error.message})}); } })();`;
   await fs.writeFile(path.join(source, "qa-backups.js"), qa);
@@ -159,7 +166,7 @@ async function chromeProbe() {
     }
     if (!primary) return { browser: "chrome", error: "No primary playlist captured" };
     const variants = master.variants.map(format);
-    const result = await page.evaluate(probeBackups, { target: variants[0], primary: primary.raw, apiVersion: master.apiVersion });
+    const result = await page.evaluate(probeBackups, { target: variants[0], primary: primary.raw, apiVersion: master.apiVersion, profile: probeProfile });
     return { browser: "chrome", transport: "twitch-page", primaryFormats: variants, activeFormat: format(primary.variant), probe: result };
   } finally { await browser.close(); }
 }

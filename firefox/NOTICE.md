@@ -9,6 +9,8 @@ This extension incorporates MIT-licensed playlist-filtering code.
   `licenses/playlist-engine.txt`.
 - The underlying reference approach is credited to TwitchAdSolutions
   Contributors. Its MIT notice is included in `licenses/TwitchAdSolutions.txt`.
+  The December 2026 player/platform profile update also draws on the maintained
+  TwitchAdSolutions forks; source references are recorded in `CREDITS.md`.
 
 These copyright and permission notices accompany the distributed extension.
 Source acknowledgements and provenance are maintained in the project's

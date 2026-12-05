@@ -1,14 +1,22 @@
 {
   "manifest_version": 3,
   "name": "pUDblock",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Local Twitch ad filtering. Clean backups first; ads hidden and muted when a clean stream is unavailable.",
   "author": "pudpodpid",
   "homepage_url": "https://github.com/pudpodpid",
   "minimum_chrome_version": "120",
-  "permissions": ["storage", "webRequest"],
-  "host_permissions": ["https://*.twitch.tv/*", "https://*.ttvnw.net/*"],
-  "background": { "service_worker": "background.js" },
+  "permissions": [
+    "storage",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://*.twitch.tv/*",
+    "https://*.ttvnw.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_title": "pUDblock",
     "default_popup": "popup.html",
@@ -27,15 +35,26 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://*.twitch.tv/*"],
-      "js": ["bridge.js"],
+      "matches": [
+        "https://*.twitch.tv/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "world": "ISOLATED"
     },
     {
-      "matches": ["https://*.twitch.tv/*"],
-      "js": ["core.js", "stream-runtime.js", "player-guard.js", "page-hook.js"],
+      "matches": [
+        "https://*.twitch.tv/*"
+      ],
+      "js": [
+        "core.js",
+        "stream-runtime.js",
+        "player-guard.js",
+        "page-hook.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"

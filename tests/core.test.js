@@ -148,7 +148,7 @@ test("HTTP errors and JSON error bodies never count as clean backups", async () 
   };
   const resolver = new P.BackupResolver(fetcher);
   assert.equal(await resolver.resolve("tester", { resolution: "1920x1080", frameRate: 60 }, header, new AbortController().signal), null);
-  assert.equal(tokenCalls, 2);
+  assert.equal(tokenCalls, P.backupProfiles.length);
 });
 test("failed master fetches back off instead of minting on every refresh", async () => {
   let calls = 0;
@@ -190,7 +190,7 @@ test("backup diagnostics distinguish rejected tokens and a clean second backup w
   const resolver = new P.BackupResolver(async (url, init) => {
     if (url.includes('gql.twitch.tv')) {
       playerType = JSON.parse(init.body).variables.playerType;
-      if (playerType === 'popout') return new Response('Denied', { status: 403 });
+      if (playerType !== 'embed') return new Response('Denied', { status: 403 });
       return new Response(JSON.stringify({ data: { streamPlaybackAccessToken: { signature: 'private-signature', value: 'private-token' } } }));
     }
     if (url.includes('usher.ttvnw.net')) return new Response('#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080,FRAME-RATE=60\nhttps://test.ttvnw.net/media.m3u8');

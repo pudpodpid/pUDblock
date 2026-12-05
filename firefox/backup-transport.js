@@ -11,9 +11,11 @@
     if (url.href === "https://gql.twitch.tv/gql" && init.method === "POST") {
       const body = JSON.parse(init.body);
       if (body.operationName !== "PlaybackAccessToken_Template") throw error("page-transport");
-      const { login: channel, playerType } = body.variables || {};
-      P.playbackTokenRequest(channel, playerType); // Validate the fixed request.
-      return { kind: "token", channel, playerType };
+      const { login: channel, playerType, platform } = body.variables || {};
+      const profile = P.backupProfiles.find(item => item.playerType === playerType && item.platform === platform);
+      if (!profile) throw error("page-transport");
+      P.playbackTokenRequest(channel, profile.id); // Validate the fixed request.
+      return { kind: "token", channel, playerType: profile.id };
     }
     if (!P.isTwitchStreamUrl(url.href) || !url.pathname.endsWith(".m3u8") || url.username || url.password || url.hash || url.href.length > 32768 || (init.method && init.method !== "GET")) throw error("page-transport");
     return { kind: "playlist", url: url.href };

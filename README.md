@@ -4,7 +4,9 @@
 
 A Twitch live-stream ad blocker for Firefox Desktop and Chrome, published by
 [pudpodpid](https://github.com/pudpodpid). Both builds have the same popup, switches, status counters, privacy page and optional support link.
-The current release is **1.0.3**.
+The published release is **1.0.3**. This checkout prepares **1.0.4** for testing
+with additional backup profiles for recent Twitch changes; see the
+[changelog](CHANGELOG.md). The installation links below use the published build.
 
 ## Installation
 
@@ -48,14 +50,14 @@ and counters are separate.
 
 ## Release packages
 
-Run `npm ci` and `npm run release` to create `releases/v1.0.3/`:
+Run `npm ci` and `npm run release` to create `releases/v1.0.4/`:
 
 | File | Use |
 | --- | --- |
-| `firefox/pudblock-1.0.3-firefox.zip` | Mozilla submission or temporary Firefox installation |
-| `firefox/pudblock-1.0.3-unsigned.xpi` | Firefox XPI archive awaiting Mozilla signing |
-| `chrome/pudblock-1.0.3-chrome.zip` | Chrome Web Store submission or extract for developer installation |
-| `pudblock-1.0.3-source.zip` | Complete project source, build scripts and tests |
+| `firefox/pudblock-1.0.4-firefox.zip` | Mozilla submission or temporary Firefox installation |
+| `firefox/pudblock-1.0.4-unsigned.xpi` | Firefox XPI archive awaiting Mozilla signing |
+| `chrome/pudblock-1.0.4-chrome.zip` | Chrome Web Store submission or extract for developer installation |
+| `pudblock-1.0.4-source.zip` | Complete project source, build scripts and tests |
 | `SHA256SUMS.txt` | SHA-256 checksums for the release files |
 
 The release also includes installation instructions, privacy policy, changelog
@@ -109,8 +111,11 @@ Chrome's service worker stores tab counters in `storage.session`, so suspending
 and restarting it does not lose status. The isolated bridge accepts only bounded
 status reports from the page and exposes no privileged fetch or scripting API.
 
-On an ad-bearing media refresh, the extension tries a fresh anonymous `popout`
-session, then an `embed` session. A backup must be a valid clean playlist with
+On an ad-bearing media refresh, version 1.0.4 searches six bundled anonymous
+player/platform profiles: `popout`, `site-ps4`, `mobile-feed-android`, `site`,
+`mobile_web` and `embed`. A previously successful profile is tried first for
+the same channel and video format. Ad-bearing sessions are retired and retried
+with a fresh token after a five-second cooldown. A backup must be a valid clean playlist with
 the same resolution, frame rate and codecs and a usable broadcast sequence
 anchor. Successful master responses are cached for 90 seconds, failed master
 requests for 15 seconds, and a refresh's backup search has a four-second limit.
@@ -141,7 +146,7 @@ control. Turning filtering off immediately restores video and sound.
 
 - Live channels on Twitch with master/media playlists hosted on `*.ttvnw.net`.
   VODs, clips, banners and ads on other websites are outside its scope.
-- 70 automated tests pass. Firefox 159 and Chrome 156 headless fixtures verify
+- 75 automated tests cover the filtering core and browser adapters. Headless fixtures verify
   playlist handling, popup settings, worker handling and the waiting/recovery UI.
   Media buffer ranges and seek completion are simulated in the UI fixtures;
   these do not prove Twitch's real decoder will recover during a live break.

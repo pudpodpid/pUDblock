@@ -15,7 +15,7 @@ const clean = header + '#EXTINF:2,live\nclean.ts\n';
 let endpoint;
 let pageReport;
 let denyTokens = false;
-const stats = { tokenCalls: 0, tokenOrigins: [], credentialsOmitted: true, backupMasters: 0, backupMedia: 0 };
+const stats = { tokenCalls: 0, tokenOrigins: [], profiles: [], credentialsOmitted: true, backupMasters: 0, backupMedia: 0 };
 let resolve;
 let reject;
 const result = new Promise((yes, no) => { resolve = yes; reject = no; });
@@ -39,22 +39,26 @@ const server = http.createServer(async (request, response) => {
     stats.credentialsOmitted &&= !request.headers.cookie && !request.headers.authorization;
     let body = ''; for await (const part of request) body += part;
     const query = JSON.parse(body);
-    assert.ok(['popout', 'embed'].includes(query.variables.playerType));
+    assert.ok(['popout', 'embed', 'site', 'mobile_feed', 'mobile_web'].includes(query.variables.playerType));
+    assert.ok(['web', 'ps4', 'android'].includes(query.variables.platform));
+    stats.profiles.push(`${query.variables.playerType}/${query.variables.platform}`);
     response.setHeader('Content-Type', 'application/json');
     if (denyTokens) { response.writeHead(403); response.end('{}'); return; }
-    response.end(JSON.stringify({ data: { streamPlaybackAccessToken: { signature: 'fixture-signature', value: 'fixture-token' } } })); return;
+    response.end(JSON.stringify({ data: { streamPlaybackAccessToken: { signature: 'fixture-signature', value: `${query.variables.playerType}:${query.variables.platform}` } } })); return;
   }
   if (url.pathname === '/api/v2/channel/hls/tester.m3u8') {
     const backup = url.searchParams.has('sig');
+    const ps4 = url.searchParams.get('token') === 'site:ps4';
+    if (ps4) assert.equal(url.searchParams.get('player_type'), 'site');
     if (backup) stats.backupMasters++;
     response.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-    response.end(`#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080,FRAME-RATE=60,CODECS="avc1.64002A,mp4a.40.2"\n${endpoint}/${backup ? 'backup-media' : 'media'}.m3u8`); return;
+    response.end(`#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080,FRAME-RATE=60,CODECS="avc1.64002A,mp4a.40.2"\n${endpoint}/${backup ? ps4 ? 'backup-media-ps4' : 'backup-media-ad' : 'media'}.m3u8`); return;
   }
-  if (url.pathname === '/media.m3u8' || url.pathname === '/backup-media.m3u8') {
+  if (url.pathname === '/media.m3u8' || url.pathname === '/backup-media-ps4.m3u8' || url.pathname === '/backup-media-ad.m3u8') {
     const backup = url.pathname.startsWith('/backup-');
     if (backup) stats.backupMedia++;
     response.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-    response.end(backup ? clean : ad); return;
+    response.end(url.pathname === '/backup-media-ps4.m3u8' ? clean : ad); return;
   }
   if (url.pathname === '/worker.js') {
     response.setHeader('Content-Type', 'text/javascript');
@@ -139,12 +143,13 @@ try {
   assert.equal(report.background.state.status.filtered,1);
   assert.equal(report.background.state.diagnostics.masters,4,'own backup masters must never recursively enter the filter');
   assert.match(report.background.state.diagnostics.backupInfo,/403.*token.*embed.*403.*token/);
-  assert.equal(stats.backupMasters,3);
-  assert.equal(stats.backupMedia,3);
-  assert.equal(stats.tokenCalls,5);
+  assert.equal(stats.backupMasters,6);
+  assert.equal(stats.backupMedia,6);
+  assert.equal(stats.tokenCalls,12);
+  assert.deepEqual(stats.profiles.slice(0,6), ['popout/web','site/ps4','popout/web','site/ps4','popout/web','site/ps4']);
   assert.ok(stats.tokenOrigins.every(origin=>origin===endpoint));
   assert.equal(stats.credentialsOmitted,true);
-  console.log('Firefox backup smoke passed: background fetch blocked; anonymous page token/playlist requests replaced ads in a page and classic/Blob workers; no recursion; server rejections keep the hidden/muted fallback.');
+  console.log('Firefox backup smoke passed: old web backups contain ads; anonymous PS4 page requests replace them in a page and classic/Blob workers; background fetch blocked; no recursion; server rejections retain the hidden/muted fallback.');
 } finally {
   clearTimeout(timeout);
   if(runner)await runner.exit();

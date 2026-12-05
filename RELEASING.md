@@ -12,7 +12,7 @@ npm run release
 This synchronizes common browser files and generates the privacy documents,
 checks versions and release metadata, runs unit tests and both real-browser
 fixture suites, validates the manifests and JavaScript, builds the two
-extensions, and assembles `releases/v1.0.3/`.
+extensions, and assembles `releases/v1.0.4/`.
 
 The output contains separate Firefox and Chrome directories, a complete source
 archive, installation instructions, draft listing/reviewer notes, the privacy
@@ -52,7 +52,7 @@ into chat, store them in release files or commit them to Git. Running the
 command uploads the Firefox source to Mozilla; `npm run release` does not.
 Without both credentials the command stops before uploading anything.
 
-Signed results are kept separately in `releases/v1.0.3/firefox-signed/`.
+Signed results are kept separately in `releases/v1.0.4/firefox-signed/`.
 Distribute the actual signed XPI returned by Mozilla. The original checksum
 file covers the original unsigned release artifacts, so create a separate
 checksum for any subsequently signed file.
@@ -62,7 +62,7 @@ the add-on ID produce a different extension, not an update.
 
 ## Chrome Web Store
 
-Upload `chrome/pudblock-1.0.3-chrome.zip` from the release directory to your
+Upload `chrome/pudblock-1.0.4-chrome.zip` from the release directory to your
 Chrome Web Store developer dashboard. `manifest.json` is at the archive root.
 Google assigns the listing identity and produces the distributed Chrome
 extension after review/publication. A locally packed CRX does not replace

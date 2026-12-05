@@ -1,4 +1,4 @@
-# Chrome Web Store privacy fields — pUDblock 1.0.3
+# Chrome Web Store privacy fields — pUDblock 1.0.4
 
 These declarations describe the current Chrome package. Recheck them whenever
 permissions, network behavior, storage or the player integration changes.
@@ -21,7 +21,7 @@ Access to https://*.twitch.tv/* is needed to run the bundled filtering and playe
 
 ## Are you using remote code?
 
-Select **Yes** for the current 1.0.3 Chrome package and disclose the following:
+Select **Yes** for the current Chrome package and disclose the following:
 
 All pUDblock filtering, configuration and interface code is included in the extension package. To apply the bundled filtering code inside Twitch's playback workers, the page-context worker wrapper preserves Twitch's original player code. For same-origin URL workers, it loads the original Twitch worker script with importScripts() or import(); for page-created Blob workers, it retains their existing source. This executes in the website's worker context without extension APIs. No remotely hosted pUDblock logic or remote ad-blocking script is downloaded.
 

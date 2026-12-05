@@ -1,4 +1,4 @@
-# Reviewer notes — pUDblock 1.0.3
+# Reviewer notes — pUDblock 1.0.4
 
 Publisher/support: pudpodpid — https://github.com/pudpodpid
 
@@ -6,6 +6,22 @@ This is a desktop Twitch live-stream playlist filter. Both browser folders
 include readable local source, project/upstream licenses, the cat icons and a
 privacy page. There are no runtime npm dependencies, analytics, relay servers,
 remote filter scripts, account login forms or payment handling.
+
+Version 1.0.4 extends the fixed anonymous token request to six bundled
+player/platform profiles, including `site` / `ps4` and `mobile_feed` / `android`.
+Firefox's background-to-page descriptor validates the pair against this fixed
+list and sends only the profile ID and channel; the page regenerates the query
+locally. A previously successful profile is preferred for the same channel and
+format. Ad-bearing sessions are retired for five seconds before a fresh token
+is obtained. The search deadline remains four seconds; decoder format and
+timeline checks are unchanged. No new permissions or credentials are used.
+
+The Firefox native fixture now returns ads for the old web backup and clean
+video only for the correctly paired PS4 request. It exercises page and worker
+playlists while background fetch is blocked, verifies no recursive filters and
+checks hidden/muted fallback on genuine token rejection. Live Snowmixy probes
+obtained compatible clean 1080p60 PS4 playlists in both browsers, but the
+primary was clean at the time, so real ad-break recovery is still unverified.
 
 ## Testing
 

@@ -1,4 +1,4 @@
-# Install pUDblock 1.0.3
+# Install pUDblock
 
 The Firefox and Chrome packages are separate. Both include the cat icon,
 filtering switches, activity counters, counter tooltips, optional support link
@@ -16,10 +16,17 @@ then reload open Twitch live channels after installing or updating.
 
 ### Temporary development installation
 
+The 1.0.4 candidate is not yet Mozilla-signed. To test its updated backup
+profiles, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary
+Add-on**, and select `releases/v1.0.4/firefox/pudblock-1.0.4-unsigned.xpi`.
+Reload Twitch after loading it and confirm the popup says **v1.0.4**. This
+temporary build lasts until Firefox restarts. The published signed download
+above remains 1.0.3 until a newer signed build is distributed.
+
 Local build files:
 
-- `firefox/pudblock-1.0.3-firefox.zip` — source package for Mozilla submission or temporary testing.
-- `firefox/pudblock-1.0.3-unsigned.xpi` — the same extension in XPI format, explicitly unsigned.
+- `firefox/pudblock-1.0.4-firefox.zip` — source package for Mozilla submission or temporary testing.
+- `firefox/pudblock-1.0.4-unsigned.xpi` — the same extension in XPI format, explicitly unsigned.
 
 For temporary testing, open `about:debugging#/runtime/this-firefox`, choose
 **Load Temporary Add-on**, and select the Firefox ZIP or the source folder's
@@ -71,7 +78,7 @@ click **Reload** on the extension card, and reload Twitch.
 
 ### Local Chrome build package
 
-`chrome/pudblock-1.0.3-chrome.zip` is the Chrome Web Store upload package and
+`chrome/pudblock-1.0.4-chrome.zip` is the candidate Chrome Web Store upload package and
 can also be extracted for a local installation:
 
 1. Extract the Chrome ZIP into a folder you intend to keep.

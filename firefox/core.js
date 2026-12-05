@@ -8,7 +8,18 @@
   const HEADER = /^#(?:EXTM3U$|EXT-X-(?:VERSION:|TARGETDURATION:|MEDIA-SEQUENCE:|DISCONTINUITY-SEQUENCE:|PLAYLIST-TYPE:|INDEPENDENT-SEGMENTS$|ALLOW-CACHE:|START:|TWITCH-(?:LIVE-SEQUENCE:|ELAPSED-SECS:|TOTAL-SECS:)))/;
   const AD = /stitched|#EXT-X-CUE-OUT|#EXTINF:[^\n]*,Amazon(?:\||\s|$)/i;
   const PREFETCH = /^#EXT-X-(?:TWITCH-PREFETCH|PREFETCH|PRELOAD-HINT|PART):/;
-  const TOKEN_QUERY = "query PlaybackAccessToken_Template($login: String!, $isLive: Boolean!, $vodID: ID!, $isVod: Boolean!, $playerType: String!) { streamPlaybackAccessToken(channelName: $login, params: {platform: \"web\", playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isLive) { value signature __typename } videoPlaybackAccessToken(id: $vodID, params: {platform: \"web\", playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isVod) { value signature __typename } }";
+  const TOKEN_QUERY = "query PlaybackAccessToken_Template($login: String!, $isLive: Boolean!, $vodID: ID!, $isVod: Boolean!, $playerType: String!, $platform: String!) { streamPlaybackAccessToken(channelName: $login, params: {platform: $platform, playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isLive) { value signature __typename } videoPlaybackAccessToken(id: $vodID, params: {platform: $platform, playerBackend: \"mediaplayer\", playerType: $playerType}) @include(if: $isVod) { value signature __typename } }";
+  // Fixed, bundled request profiles; these are not remotely supplied settings.
+  // Recent Twitch changes can put ads into both legacy web backups. Keep the
+  // player/platform pair together, including on the usher master request.
+  const backupProfiles = Object.freeze([
+    { id: "popout", playerType: "popout", platform: "web" },
+    { id: "site-ps4", playerType: "site", platform: "ps4" },
+    { id: "mobile-feed-android", playerType: "mobile_feed", platform: "android" },
+    { id: "site", playerType: "site", platform: "web" },
+    { id: "mobile_web", playerType: "mobile_web", platform: "web" },
+    { id: "embed", playerType: "embed", platform: "web" }
+  ].map(Object.freeze));
 
   function linesOf(text) { return text.replace(/^\uFEFF/, "").split(/\r?\n/).map(line => line.trim()); }
   function containsAds(text) { return AD.test(text); }
@@ -82,14 +93,15 @@
     return `${resolution}${fps}${codecs ? " (" + codecs + ")" : ""}`;
   }
   function playbackTokenRequest(channel, playerType) {
-    if (!/^[a-z0-9_]{1,40}$/i.test(channel || "") || !["popout", "embed"].includes(playerType)) throw new Error("Invalid playback token request");
+    const profile = backupProfiles.find(item => item.id === playerType);
+    if (!/^[a-z0-9_]{1,40}$/i.test(channel || "") || !profile) throw new Error("Invalid playback token request");
     return {
       url: "https://gql.twitch.tv/gql",
       init: {
         method: "POST",
         headers: { "Client-ID": "kimne78kx3ncx6brgo4mv6wki5h1ko", "Content-Type": "application/json" },
         body: JSON.stringify({ operationName: "PlaybackAccessToken_Template", query: TOKEN_QUERY,
-          variables: { login: channel, isLive: true, vodID: "", isVod: false, playerType } })
+          variables: { login: channel, isLive: true, vodID: "", isVod: false, playerType: profile.playerType, platform: profile.platform } })
       }
     };
   }
@@ -256,9 +268,9 @@
 
   class BackupResolver {
     constructor(fetcher = fetch, now = Date.now) {
-      this.fetcher = fetcher; this.now = now; this.cache = new Map(); this.pending = new Map();
+      this.fetcher = fetcher; this.now = now; this.cache = new Map(); this.pending = new Map(); this.preferred = new Map();
     }
-    clear() { this.cache.clear(); this.pending.clear(); }
+    clear() { this.cache.clear(); this.pending.clear(); this.preferred.clear(); }
     async fetchText(url, signal, init = {}) {
       const response = await this.fetcher(url, { ...init, signal, credentials: "omit", cache: "no-store", redirect: "error" });
       if (!response.ok) throw Object.assign(new Error("Upstream request failed"), { status: response.status });
@@ -285,12 +297,14 @@
       operation = (async () => {
         try {
           details.stage = "token";
+          const profile = backupProfiles.find(item => item.id === playerType);
           const tokenRequest = playbackTokenRequest(channel, playerType);
           const tokenText = await this.fetchText(tokenRequest.url, signal, tokenRequest.init);
           const token = JSON.parse(tokenText)?.data?.streamPlaybackAccessToken;
           if (!token?.signature || !token?.value) throw Object.assign(new Error("Playback token unavailable"), { reason: "token" });
           const url = new URL(`https://usher.ttvnw.net/api/${apiVersion === 2 ? "v2/" : ""}channel/hls/${encodeURIComponent(channel)}.m3u8`);
           url.search = new URLSearchParams({ sig: token.signature, token: token.value, allow_source: "true", allow_audio_only: "true", allow_spectre: "false", fast_bread: "true", p: String(Math.floor(Math.random() * 900000 + 100000)), player_backend: "mediaplayer", playlist_include_framerate: "true", reassignments_supported: "true", supported_codecs: "avc1", transcode_mode: "cbr_v1" });
+          url.searchParams.set("player_type", profile.playerType);
           details.stage = "master playlist";
           const raw = await this.fetchText(url.href, signal);
           if (!isPlaylist(raw)) throw Object.assign(new Error("Invalid master playlist"), { reason: "playlist" });
@@ -316,8 +330,11 @@
     }
     async resolve(channel, target, primary, signal, apiVersion = 1, onDiagnostic = () => {}) {
       const attempts = [];
+      const preferenceKey = JSON.stringify([channel, apiVersion, target.resolution, target.frameRate, target.codecs, target.audio]);
+      const preferred = this.preferred.get(preferenceKey);
+      const candidates = [...backupProfiles].sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
       try {
-        for (const playerType of ["popout", "embed"]) {
+        for (const { id: playerType } of candidates) {
           if (signal.aborted) {
             attempts.push(`${playerType}: ${signal.reason === "backup-timeout" ? "search deadline reached before attempt" : "search cancelled before attempt"}`);
             break;
@@ -336,10 +353,19 @@
             if (!isPlaylist(raw) || isMaster(raw) || !segmentCount(raw)) {
               attempts.push(`${playerType}: not a usable video playlist`);
               if (!isPlaylist(raw)) this.cache.delete(`${channel}|${playerType}|${apiVersion}`);
-            } else if (containsAds(raw)) attempts.push(`${playerType}: backup also contains ads`);
+            } else if (containsAds(raw)) {
+              attempts.push(`${playerType}: backup also contains ads`);
+              // An ad-bearing session can stay dirty for the cached master's
+              // entire lifetime. Retry a fresh anonymous session after a short
+              // cooldown, rather than pinning that dirty session for 90 seconds.
+              this.cache.set(`${channel}|${playerType}|${apiVersion}`, { variants: null, failure: "backup also contains ads", expires: this.now() + 5000 });
+            }
             else if (!compatibleTimeline(primary, raw)) attempts.push(`${playerType}: incompatible stream timing or encryption`);
             else {
               attempts.push(`${playerType}: clean matching backup`);
+              this.preferred.delete(preferenceKey);
+              this.preferred.set(preferenceKey, playerType);
+              while (this.preferred.size > 32) this.preferred.delete(this.preferred.keys().next().value);
               return { content: absolutize(raw, variant.url), playerType };
             }
           } catch (error) {
@@ -347,6 +373,7 @@
             if (!signal.aborted) this.cache.delete(`${channel}|${playerType}|${apiVersion}`);
           }
         }
+        this.preferred.delete(preferenceKey);
         return null;
       } finally {
         try { onDiagnostic(`For ${describeVariant(target)} — ${attempts.join("; ")}`.slice(0, 700)); }
@@ -360,5 +387,5 @@
     catch { return false; }
   }
 
-  globalThis.StreamFilterCore = Object.freeze({ containsAds, isPlaylist, isMaster, segmentCount, attributes, absolutize, parseVariants, selectVariant, stripAds, Timeline, BackupResolver, isTwitchStreamUrl, compatibleTimeline, playbackTokenRequest });
+  globalThis.StreamFilterCore = Object.freeze({ containsAds, isPlaylist, isMaster, segmentCount, attributes, absolutize, parseVariants, selectVariant, stripAds, Timeline, BackupResolver, isTwitchStreamUrl, compatibleTimeline, playbackTokenRequest, backupProfiles });
 })();

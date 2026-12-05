@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "pUDblock",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Local Twitch ad filtering. Clean backups first; ads hidden and muted when a clean stream is unavailable.",
   "author": "pudpodpid",
   "homepage_url": "https://github.com/pudpodpid",
@@ -13,12 +13,38 @@
     "https://*.ttvnw.net/*"
   ],
   "background": {
-    "scripts": ["core.js", "backup-transport.js", "background.js"],
+    "scripts": [
+      "core.js",
+      "backup-transport.js",
+      "background.js"
+    ],
     "persistent": true
   },
   "content_scripts": [
-    { "matches": ["https://*.twitch.tv/*"], "js": ["core.js", "page-transport.js", "player-guard.js", "player-main.js"], "world": "MAIN", "run_at": "document_start", "all_frames": true },
-    { "matches": ["https://*.twitch.tv/*"], "js": ["player-content.js"], "run_at": "document_start", "all_frames": true }
+    {
+      "matches": [
+        "https://*.twitch.tv/*"
+      ],
+      "js": [
+        "core.js",
+        "page-transport.js",
+        "player-guard.js",
+        "player-main.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://*.twitch.tv/*"
+      ],
+      "js": [
+        "player-content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
   ],
   "browser_action": {
     "default_title": "pUDblock",
@@ -40,7 +66,11 @@
     "gecko": {
       "id": "pudblock@pudpodpid",
       "strict_min_version": "140.0",
-      "data_collection_permissions": { "required": ["browsingActivity"] }
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity"
+        ]
+      }
     },
     "gecko_android": {
       "strict_min_version": "142.0"

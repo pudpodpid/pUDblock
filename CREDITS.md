@@ -55,3 +55,15 @@ using their own cat as the subject. The original image is retained in
 
 This is an independent project, unaffiliated with the credited projects,
 Twitch, Mozilla or Google.
+
+The December 2026 backup-profile update is informed by the maintained
+[ryanbr/TwitchAdSolutions](https://github.com/ryanbr/TwitchAdSolutions) and
+[Helli24/TwitchAdSolutions](https://github.com/Helli24/TwitchAdSolutions) forks,
+including the `site` / `ps4` request pairing documented in
+[Helli24 v68.15.0](https://github.com/Helli24/TwitchAdSolutions/releases/tag/v68.15.0),
+and the `mobile_feed` / `android` approach described by
+[scamorza/TwitchAdBlock](https://github.com/scamorza/TwitchAdBlock).
+Their work is credited to the TwitchAdSolutions contributors. This extension
+uses its own bounded, format-matching resolver; no upstream userscript is
+vendored, downloaded or executed by the extension. The complete contributors'
+MIT notice remains bundled in both browser folders.

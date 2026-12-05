@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.4 — 2026-12-05 (candidate)
+
+- Expand the two legacy web backups to six bundled player/platform profiles,
+  including PlayStation and Android sessions. Pair the token platform with the
+  corresponding player type on the Twitch master-playlist request.
+- Prefer a profile that already returned compatible clean video for this
+  channel and quality, so repeated ad refreshes avoid failed alternatives.
+- Retire ad-bearing backup sessions after a five-second cooldown and obtain a
+  fresh token, instead of reusing a dirty session for the full 90-second cache.
+- Keep exact video-format checks, the four-second search deadline, anonymous
+  requests and the playable hidden/muted fallback when all candidates fail.
+- Extend Firefox's fixed page-request descriptors to validate the new profiles.
+  No new permissions, account access or remotely executed extension code.
+- Add regressions for dirty-session recovery and platform/cache isolation. The
+  native Firefox fixture now makes the old web backup carry ads and verifies
+  clean PS4 substitution through the real page bridge in page/worker requests.
+- Live Snowmixy probes obtained compatible clean 1080p60 PS4 playlists through
+  both browser transports. The primary playlists were clean at that time;
+  effectiveness during the user's actual ad break still needs confirmation.
+
 ## 1.0.3 — 2026-10-31
 
 - Route Firefox backup-token and playlist requests through the Twitch page context, matching Chrome's request origin. This targets a reported failure of both Firefox background token requests; the precise network-layer block was not established.

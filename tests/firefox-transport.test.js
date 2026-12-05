@@ -26,6 +26,19 @@ test("Firefox rejects other endpoints, embedded credentials, non-HLS URLs and in
   await assert.rejects(fetcher("https://gql.twitch.tv/gql", { method: "POST", body: JSON.stringify({ operationName: "OtherOperation", variables: {} }) }));
   assert.throws(() => P.playbackTokenRequest("tester", "other-player"));
 });
+
+test('Firefox forwards the fixed PS4 profile without losing its platform or exposing arbitrary token queries', async () => {
+  const calls = [];
+  const api = { tabs: { async sendMessage(tab, message) { calls.push(message); return { status: 200, body: '{}' }; } } };
+  const fetcher = create(api, 1, 0);
+  const request = P.playbackTokenRequest('tester', 'site-ps4');
+  await fetcher(request.url, request.init);
+  assert.deepEqual(calls[0].request, { kind: 'token', channel: 'tester', playerType: 'site-ps4' });
+  const tampered = JSON.parse(request.init.body);
+  tampered.variables.platform = 'arbitrary-platform';
+  await assert.rejects(fetcher(request.url, { ...request.init, body: JSON.stringify(tampered) }), error => error.reason === 'page-transport');
+  assert.equal(calls.length, 1);
+});
 test("Firefox keeps backup playlists marked for exclusion throughout the page request", async () => {
   const observed = [];
   let reply;

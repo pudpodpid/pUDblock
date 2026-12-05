@@ -1,6 +1,6 @@
 # pUDblock privacy policy
 
-Updated: 2026-10-31
+Updated: 2026-12-05
 
 ## Who publishes pUDblock
 
@@ -18,7 +18,7 @@ If no clean backup is available, pUDblock hides and mutes the video while normal
 
 ## Network requests and recipients
 
-Normal playback requests go to Twitch and its streaming CDNs. When the alternate-stream switch is on and an ad is detected, pUDblock may also request an anonymous playback token and alternate playlist directly from Twitch. Those requests identify the Twitch channel being watched and a player type, such as popout or embed.
+Normal playback requests go to Twitch and its streaming CDNs. When the alternate-stream switch is on and an ad is detected, pUDblock may also request an anonymous playback token and alternate playlist directly from Twitch. Those requests identify the Twitch channel being watched, a player type and a platform profile (web, PlayStation or Android). The profiles are fixed in the extension package.
 
 In both browsers, anonymous backup requests originate from the currently open Twitch page. They omit cookies and do not copy your Twitch account authorization. Firefox uses a bundled page helper for those requests; the website can observe its own page context. Playback tokens and signed backup URLs are handled transiently in the browser and are not sent to the publisher.
 
