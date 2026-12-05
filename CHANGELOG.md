@@ -16,6 +16,9 @@
 - Add regressions for dirty-session recovery and platform/cache isolation. The
   native Firefox fixture now makes the old web backup carry ads and verifies
   clean PS4 substitution through the real page bridge in page/worker requests.
+- Verify Chrome's real page, classic/Blob/module worker and shared-mapping
+  paths with dirty web backups and a clean PS4 profile, anonymous requests,
+  all-dirty fallback and recovery. No mock backup resolver is used in this fixture.
 - Live Snowmixy probes obtained compatible clean 1080p60 PS4 playlists through
   both browser transports. The primary playlists were clean at that time;
   effectiveness during the user's actual ad break still needs confirmation.

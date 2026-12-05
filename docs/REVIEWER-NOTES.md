@@ -23,6 +23,12 @@ checks hidden/muted fallback on genuine token rejection. Live Snowmixy probes
 obtained compatible clean 1080p60 PS4 playlists in both browsers, but the
 primary was clean at the time, so real ad-break recovery is still unverified.
 
+`scripts/chrome-backup-smoke.mjs` verifies the same dirty-web/clean-PS4 case
+through the actual Chrome page and classic/Blob/module worker hooks, including
+shared mappings, omitted cookies/authorization, all-dirty fallback and recovery.
+Only its temporary extension copy gains localhost access; the shipped package
+retains its Twitch-only host permissions.
+
 ## Testing
 
 1. Open a public Twitch live channel and begin playback. Twitch may show a

@@ -27,7 +27,7 @@
     "start:chrome": "web-ext run --source-dir chrome --target chromium",
     "test:firefox": "node scripts/firefox-smoke.mjs && node scripts/firefox-backup-smoke.mjs",
     "test:live": "node scripts/firefox-live-check.mjs",
-    "test:chrome": "node scripts/chrome-smoke.mjs",
+    "test:chrome": "node scripts/chrome-smoke.mjs && node scripts/chrome-backup-smoke.mjs",
     "test:live:chrome": "node scripts/chrome-live-check.mjs"
   },
   "devDependencies": {
